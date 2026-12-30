@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>TDS &amp; VDS Calculator</title>
+  <meta name="description" content="Executive responsive TDS (Tax Deducted at Source) and VDS (VAT Deducted at Source) Calculator with South Asian Lakh-Crore comma formatting and Inclusive / Gross-Up toggle modes." />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Crisp tabular numerals across all financial figures */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* Prevent horizontal overflow and keep viewport sleek on PC & Mobile */
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Sleek 1-row CSS Grid: compact 3-4 digit TDS & VDS boxes + spacious Amount box */
+    .single-row-inputs {
+      display: grid;
+      grid-template-columns: 64px 64px minmax(0, 1fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    @media (min-width: 640px) {
+      .single-row-inputs {
+        grid-template-columns: 72px 72px minmax(0, 1fr);
+        gap: 10px;
+      }
+    }
+
+    /* 38px height; 16px on mobile prevents iOS Safari auto-zoom, 14px on desktop */
+    .sleek-input {
+      height: 38px;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    @media (min-width: 641px) {
+      .sleek-input {
+        font-size: 14px;
+      }
+    }
+
+    /* Sleek 26x26 per-row copy button */
+    .row-copy-btn {
+      width: 26px;
+      height: 26px;
+      flex: 0 0 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      transition: all 0.16s ease;
+    }
+
+    /* Strictly hidden when empty */
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="relative min-h-[100dvh] bg-slate-100/90 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-white transition-colors duration-300 flex flex-col justify-center items-center px-3 py-4 sm:py-6">
+
+  <!-- Ambient Executive Radial Glow Behind Card (shifts smoothly with Mode & Theme) -->
+  <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden -z-10 flex items-center justify-center">
+    <div
+      id="ambientGlow"
+      class="w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] rounded-full blur-3xl opacity-45 dark:opacity-30 bg-gradient-to-tr from-emerald-400/40 via-teal-300/30 to-cyan-400/30 dark:from-emerald-600/35 dark:via-teal-700/25 dark:to-emerald-500/20 transition-all duration-500"
+    ></div>
+  </div>
+
+  <!-- Toast Notification Container (No alert() or confirm() used anywhere) -->
+  <div id="toastContainer" aria-live="polite" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none items-center sm:items-end"></div>
+
+  <!-- Centered Executive Fintech Card (max-w-[540px] on PC, fluid on Mobile) -->
+  <main class="w-full max-w-[540px] mx-auto">
+    <article class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-slate-800/90 shadow-xl shadow-slate-900/5 dark:shadow-black/40 overflow-hidden transition-colors duration-200">
+      <!-- Slim Top Accent Bar -->
+      <div id="topAccentBar" class="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 transition-all duration-300"></div>
+
+      <!-- 1. CLEAN & COMPACT HEADER (No "Excel Verified" badge) -->
+      <header class="px-4 sm:px-5 pt-3.5 pb-3 border-b border-slate-100 dark:border-slate-800/90 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="brandIconBox" class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0 transition-all duration-200">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+              <line x1="8" y1="6" x2="16" y2="6" />
+              <line x1="8" y1="10" x2="8.01" y2="10" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="12" y1="10" x2="12.01" y2="10" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="16" y1="10" x2="16.01" y2="10" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="8" y1="14" x2="8.01" y2="14" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="12" y1="14" x2="12.01" y2="14" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="16" y1="14" x2="16" y2="18" stroke-width="2.2" stroke-linecap="round" />
+              <line x1="8" y1="18" x2="12" y2="18" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h1 class="text-sm sm:text-[15.5px] font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
+            TDS &amp; VDS Calculator
+          </h1>
+        </div>
+
+        <!-- Right-Side Utility Controls: Precision Pill + Clear + Theme -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Slim Precision Pill ("Rounded" / ".00") -->
+          <div class="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 h-7 items-center" role="group" aria-label="Decimal precision">
+            <button
+              type="button"
+              data-decimals="0"
+              class="precision-btn h-6 px-2 rounded-md text-[11px] font-semibold leading-none transition whitespace-nowrap"
+            >
+              Rounded
+            </button>
+            <button
+              type="button"
+              data-decimals="2"
+              class="precision-btn h-6 px-2 rounded-md text-[11px] font-semibold leading-none transition whitespace-nowrap"
+            >
+              .00
+            </button>
+          </div>
+
+          <!-- Clear Button -->
+          <button
+            type="button"
+            id="clearAllBtn"
+            title="Clear all fields (Esc)"
+            class="h-7 px-2.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 transition whitespace-nowrap"
+          >
+            Clear
+          </button>
+
+          <!-- Dark / Light Theme Toggle -->
+          <button
+            type="button"
+            id="themeToggleBtn"
+            aria-label="Toggle Dark Mode"
+            title="Toggle Light / Dark Theme"
+            class="h-7 w-7 rounded-lg bg-slate-100 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 inline-flex items-center justify-center transition"
+          >
+            <svg class="w-3.5 h-3.5 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4" />
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            </svg>
+            <svg class="w-3.5 h-3.5 block dark:hidden text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="p-4 sm:p-5 space-y-3.5">
+
+        <!-- 2. SLEEK, SLIM MODE SWITCHING BOX (34px tall) + STRICT SINGLE-LINE SUBTITLE -->
+        <div class="space-y-1.5">
+          <div
+            role="tablist"
+            aria-label="Calculation Mode Toggle"
+            class="relative grid grid-cols-2 h-[34px] p-[3px] rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200/85 dark:border-slate-800"
+          >
+            <!-- Smooth Sliding Active Pill Indicator -->
+            <div
+              id="modeSliderPill"
+              aria-hidden="true"
+              class="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] w-[calc(50%-2px)] rounded-[9px] bg-emerald-600 shadow-sm transition-all duration-200 ease-out"
+            ></div>
+
+            <button
+              type="button"
+              role="tab"
+              id="modeWithBtn"
+              aria-selected="true"
+              class="relative z-10 h-[28px] px-2 rounded-[9px] text-[12.5px] font-semibold leading-none whitespace-nowrap transition-colors duration-200 flex items-center justify-center focus:outline-none"
+            >
+              With TDS &amp; VDS
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="modeWithoutBtn"
+              aria-selected="false"
+              class="relative z-10 h-[28px] px-2 rounded-[9px] text-[12.5px] font-semibold leading-none whitespace-nowrap transition-colors duration-200 flex items-center justify-center focus:outline-none"
+            >
+              Without TDS &amp; VDS
+            </button>
+          </div>
+
+          <!-- Strictly Single-Line Subtitle Underneath -->
+          <p
+            id="modeDescription"
+            class="text-[11.5px] text-slate-500 dark:text-slate-400 text-center whitespace-nowrap overflow-hidden text-ellipsis px-1 leading-tight"
+          >
+            Gross bill inclusive of TDS &amp; VDS &mdash; extracts net payable &amp; deductions
+          </p>
+        </div>
+
+        <!-- 3. COMPACT 3-TO-4 DIGIT TDS & VDS + SPACIOUS AMOUNT IN ONE SLEEK ROW -->
+        <div class="single-row-inputs">
+          <!-- TDS (%) : 64px mobile / 72px desktop, centered, maxlength="5", starts empty -->
+          <div class="min-w-0">
+            <label for="tdsInput" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1 text-center whitespace-nowrap">
+              TDS (%)
+            </label>
+            <input
+              type="text"
+              id="tdsInput"
+              inputmode="decimal"
+              maxlength="5"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              value=""
+              placeholder=""
+              aria-label="TDS percentage"
+              class="sleek-input tabular-nums text-center px-1.5 w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300/90 dark:border-slate-700 font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition"
+            />
+          </div>
+
+          <!-- VDS (%) : 64px mobile / 72px desktop, centered, maxlength="5", starts empty -->
+          <div class="min-w-0">
+            <label for="vdsInput" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1 text-center whitespace-nowrap">
+              VDS (%)
+            </label>
+            <input
+              type="text"
+              id="vdsInput"
+              inputmode="decimal"
+              maxlength="5"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              value=""
+              placeholder=""
+              aria-label="VDS percentage"
+              class="sleek-input tabular-nums text-center px-1.5 w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300/90 dark:border-slate-700 font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+            />
+          </div>
+
+          <!-- Amount : Remaining width with subtle integrated ৳ badge & live Lakh-Crore commas -->
+          <div class="min-w-0">
+            <label for="amountInput" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap truncate">
+              Amount
+            </label>
+            <div class="relative flex items-center">
+              <span
+                id="currencyBadge"
+                aria-hidden="true"
+                class="pointer-events-none absolute left-2.5 inline-flex items-center justify-center w-5 h-5 rounded-md bg-emerald-100/90 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-300 text-[12px] font-bold select-none transition-colors duration-200"
+              >
+                &#2547;
+              </span>
+              <input
+                type="text"
+                id="amountInput"
+                inputmode="decimal"
+                autocomplete="off"
+                autocorrect="off"
+                spellcheck="false"
+                value=""
+                placeholder=""
+                aria-label="Amount in BDT"
+                class="sleek-input tabular-nums pl-9 pr-3 w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-emerald-500/80 dark:border-emerald-500/70 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 transition"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Sleek Single-Line Inline Warning (Only shown if TDS >= 100 in Without TDS & VDS mode) -->
+        <div
+          id="validationBanner"
+          role="alert"
+          class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300/80 dark:border-rose-800 px-3 py-1.5 text-[11.5px] font-medium text-rose-700 dark:text-rose-200 items-center gap-1.5 whitespace-nowrap overflow-hidden text-ellipsis"
+        >
+          <svg class="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+          </svg>
+          <span class="truncate">TDS (%) must be below 100% in Without TDS &amp; VDS mode</span>
+        </div>
+
+        <!-- Ultra-Slim 6px Composition Bar (Strictly hidden when empty, reveals smoothly with results) -->
+        <div id="compositionSection" hidden class="pt-0.5 space-y-1.5">
+          <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+            <div id="barPayable" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            <div id="barTds" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+            <div id="barVds" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[10.5px] font-semibold tabular-nums text-slate-500 dark:text-slate-400 px-0.5">
+            <span class="inline-flex items-center gap-1 whitespace-nowrap">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>Payable <strong id="pctPayable" class="text-slate-700 dark:text-slate-200">0%</strong></span>
+            </span>
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span>TDS <strong id="pctTds" class="text-amber-700 dark:text-amber-400">0%</strong></span>
+              </span>
+              <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                <span>VDS <strong id="pctVds" class="text-indigo-700 dark:text-indigo-400">0%</strong></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. EXECUTIVE BREAKDOWN TABLE (Strict Order: Total Amount -> Amount to be paid -> TDS -> VDS -> Base Amount) -->
+        <div class="pt-0.5 space-y-1.5">
+          <!-- Column Headers -->
+          <div class="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">
+            <span>Particulars</span>
+            <div class="flex items-center gap-2 sm:gap-3">
+              <span class="w-11 text-center">Factor</span>
+              <span id="amountColHeader" class="min-w-[112px] sm:min-w-[132px] text-right">Amount (&#2547;)</span>
+            </div>
+          </div>
+
+          <div class="divide-y divide-slate-100 dark:divide-slate-800/85 border border-slate-200/90 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm shadow-slate-900/[0.02]">
+
+            <!-- Row 1: Total Amount (Factor: 100 + VDS) -->
+            <div id="rowTotal" class="flex items-center justify-between px-3 py-2.5 bg-slate-50/70 dark:bg-slate-800/35 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors">
+              <div class="flex items-center gap-1.5 min-w-0 pr-2">
+                <span id="dotTotal" class="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0 transition-colors"></span>
+                <span id="titleTotal" class="text-[13.5px] font-bold text-slate-900 dark:text-white leading-snug whitespace-nowrap">Total Amount</span>
+              </div>
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <span id="factorTotal" class="tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/75 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-11 text-center">—</span>
+                <div class="flex items-center justify-end gap-1.5 min-w-[112px] sm:min-w-[132px]">
+                  <span id="valTotal" class="tabular-nums text-[14px] sm:text-[15px] font-extrabold text-slate-900 dark:text-white text-right">—</span>
+                  <button
+                    type="button"
+                    id="copyBtnTotal"
+                    data-copy-key="total"
+                    data-copy-label="Total Amount"
+                    hidden
+                    aria-label="Copy Total Amount"
+                    title="Copy Total Amount"
+                    class="row-copy-btn text-slate-400 hover:text-slate-800 hover:bg-slate-200/75 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700/80"
+                  ></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 2: Amount to be paid (Factor: 100 - TDS) — DIRECTLY UNDER TOTAL AMOUNT -->
+            <div id="rowPayable" class="flex items-center justify-between px-3 py-3 bg-emerald-50/90 dark:bg-emerald-950/45 hover:bg-emerald-100/75 dark:hover:bg-emerald-950/70 transition-colors">
+              <div class="flex items-center gap-1.5 min-w-0 pr-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                <span id="titlePayable" class="text-[13.5px] font-extrabold text-emerald-950 dark:text-emerald-200 leading-snug whitespace-nowrap">Amount to be paid</span>
+              </div>
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <span id="factorPayable" class="tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-200/80 dark:bg-emerald-900/90 text-emerald-900 dark:text-emerald-200 w-11 text-center">—</span>
+                <div class="flex items-center justify-end gap-1.5 min-w-[112px] sm:min-w-[132px]">
+                  <span id="valPayable" class="tabular-nums text-[14.5px] sm:text-[15.5px] font-extrabold text-emerald-700 dark:text-emerald-300 text-right">—</span>
+                  <button
+                    type="button"
+                    id="copyBtnPayable"
+                    data-copy-key="payable"
+                    data-copy-label="Amount to be paid"
+                    hidden
+                    aria-label="Copy Amount to be paid"
+                    title="Copy Amount to be paid"
+                    class="row-copy-btn text-emerald-600/85 hover:text-emerald-900 hover:bg-emerald-200/75 dark:text-emerald-400 dark:hover:text-emerald-200 dark:hover:bg-emerald-900/80"
+                  ></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 3: TDS (Factor: TDS) -->
+            <div class="flex items-center justify-between px-3 py-2.5 bg-white dark:bg-slate-900 hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-colors">
+              <div class="flex items-center gap-1.5 min-w-0 pr-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                <span class="text-[13px] font-semibold text-slate-700 dark:text-slate-200 leading-snug whitespace-nowrap">TDS</span>
+              </div>
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <span id="factorTds" class="tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/60 w-11 text-center">—</span>
+                <div class="flex items-center justify-end gap-1.5 min-w-[112px] sm:min-w-[132px]">
+                  <span id="valTds" class="tabular-nums text-[13.5px] sm:text-sm font-bold text-amber-700 dark:text-amber-400 text-right">—</span>
+                  <button
+                    type="button"
+                    id="copyBtnTds"
+                    data-copy-key="tds"
+                    data-copy-label="TDS"
+                    hidden
+                    aria-label="Copy TDS"
+                    title="Copy TDS"
+                    class="row-copy-btn text-slate-400 hover:text-amber-700 hover:bg-amber-100/70 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/70"
+                  ></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 4: VDS (Factor: VDS) -->
+            <div class="flex items-center justify-between px-3 py-2.5 bg-white dark:bg-slate-900 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-colors">
+              <div class="flex items-center gap-1.5 min-w-0 pr-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+                <span class="text-[13px] font-semibold text-slate-700 dark:text-slate-200 leading-snug whitespace-nowrap">VDS</span>
+              </div>
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <span id="factorVds" class="tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60 w-11 text-center">—</span>
+                <div class="flex items-center justify-end gap-1.5 min-w-[112px] sm:min-w-[132px]">
+                  <span id="valVds" class="tabular-nums text-[13.5px] sm:text-sm font-bold text-indigo-700 dark:text-indigo-400 text-right">—</span>
+                  <button
+                    type="button"
+                    id="copyBtnVds"
+                    data-copy-key="vds"
+                    data-copy-label="VDS"
+                    hidden
+                    aria-label="Copy VDS"
+                    title="Copy VDS"
+                    class="row-copy-btn text-slate-400 hover:text-indigo-700 hover:bg-indigo-100/70 dark:text-slate-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-950/70"
+                  ></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 5: Base Amount (Factor: 100) -->
+            <div class="flex items-center justify-between px-3 py-2.5 bg-white dark:bg-slate-900 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-1.5 min-w-0 pr-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0"></span>
+                <span class="text-[13px] font-semibold text-slate-700 dark:text-slate-200 leading-snug whitespace-nowrap">Base Amount</span>
+              </div>
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <span id="factorBase" class="tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 w-11 text-center">—</span>
+                <div class="flex items-center justify-end gap-1.5 min-w-[112px] sm:min-w-[132px]">
+                  <span id="valBase" class="tabular-nums text-[13.5px] sm:text-sm font-semibold text-slate-700 dark:text-slate-200 text-right">—</span>
+                  <button
+                    type="button"
+                    id="copyBtnBase"
+                    data-copy-key="base"
+                    data-copy-label="Base Amount"
+                    hidden
+                    aria-label="Copy Base Amount"
+                    title="Copy Base Amount"
+                    class="row-copy-btn text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700/80"
+                  ></button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Footer Bar: Dynamic 1% Unit Formula + Copy All Button (Copy All strictly hidden when empty) -->
+          <div class="flex items-center justify-between gap-2 pt-1.5 px-0.5 min-h-[28px]">
+            <div class="text-[11px] text-slate-400 dark:text-slate-500 font-mono tabular-nums truncate">
+              <span id="unitFormulaText">1% Unit = Amt &divide; (100 + VDS)</span>:
+              <span id="unitValueText" class="font-semibold text-slate-600 dark:text-slate-300">—</span>
+            </div>
+
+            <button
+              type="button"
+              id="copyResultsBtn"
+              hidden
+              class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700 text-[11.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition whitespace-nowrap"
+            >
+              <svg id="copyAllIcon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+              </svg>
+              <span id="copyBtnLabel">Copy All</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <!-- Self-Contained Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // Crisp SVG Icons for Per-Row Copy Buttons
+      // =========================================================================
+      const COPY_SVG =
+        '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V5a2 2 0 012-2h8a2 2 0 012 2v1"/></svg>';
+
+      const CHECK_SVG =
+        '<svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+
+      // =========================================================================
+      // Application State (All 3 typing boxes strictly empty on load)
+      // =========================================================================
+      const state = {
+        mode: 'with', // 'with' = With TDS & VDS | 'without' = Without TDS & VDS
+        decimals: 0,  // 0 = Rounded integer format (Excel default) | 2 = .00 format
+        latestResult: null,
+        copyValues: {
+          total: '',
+          payable: '',
+          tds: '',
+          vds: '',
+          base: ''
+        },
+        rowTimers: {},
+        copyAllTimer: null
+      };
+
+      // =========================================================================
+      // DOM Elements
+      // =========================================================================
+      const els = {
+        ambientGlow: document.getElementById('ambientGlow'),
+        brandIconBox: document.getElementById('brandIconBox'),
+        topAccentBar: document.getElementById('topAccentBar'),
+        modeSliderPill: document.getElementById('modeSliderPill'),
+        modeWithBtn: document.getElementById('modeWithBtn'),
+        modeWithoutBtn: document.getElementById('modeWithoutBtn'),
+        modeDescription: document.getElementById('modeDescription'),
+
+        tdsInput: document.getElementById('tdsInput'),
+        vdsInput: document.getElementById('vdsInput'),
+        amountInput: document.getElementById('amountInput'),
+        currencyBadge: document.getElementById('currencyBadge'),
+
+        validationBanner: document.getElementById('validationBanner'),
+        compositionSection: document.getElementById('compositionSection'),
+        barPayable: document.getElementById('barPayable'),
+        barTds: document.getElementById('barTds'),
+        barVds: document.getElementById('barVds'),
+        pctPayable: document.getElementById('pctPayable'),
+        pctTds: document.getElementById('pctTds'),
+        pctVds: document.getElementById('pctVds'),
+
+        precisionBtns: document.querySelectorAll('.precision-btn'),
+        amountColHeader: document.getElementById('amountColHeader'),
+        copyResultsBtn: document.getElementById('copyResultsBtn'),
+        copyBtnLabel: document.getElementById('copyBtnLabel'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        toastContainer: document.getElementById('toastContainer'),
+
+        // Breakdown rows, factors, values & per-row copy buttons
+        rowTotal: document.getElementById('rowTotal'),
+        dotTotal: document.getElementById('dotTotal'),
+        titleTotal: document.getElementById('titleTotal'),
+        factorTotal: document.getElementById('factorTotal'),
+        valTotal: document.getElementById('valTotal'),
+        copyBtnTotal: document.getElementById('copyBtnTotal'),
+
+        rowPayable: document.getElementById('rowPayable'),
+        titlePayable: document.getElementById('titlePayable'),
+        factorPayable: document.getElementById('factorPayable'),
+        valPayable: document.getElementById('valPayable'),
+        copyBtnPayable: document.getElementById('copyBtnPayable'),
+
+        factorTds: document.getElementById('factorTds'),
+        valTds: document.getElementById('valTds'),
+        copyBtnTds: document.getElementById('copyBtnTds'),
+
+        factorVds: document.getElementById('factorVds'),
+        valVds: document.getElementById('valVds'),
+        copyBtnVds: document.getElementById('copyBtnVds'),
+
+        factorBase: document.getElementById('factorBase'),
+        valBase: document.getElementById('valBase'),
+        copyBtnBase: document.getElementById('copyBtnBase'),
+
+        unitFormulaText: document.getElementById('unitFormulaText'),
+        unitValueText: document.getElementById('unitValueText'),
+
+        rowCopyBtns: document.querySelectorAll('.row-copy-btn')
+      };
+
+      // Initialize copy SVG inside every per-row copy button
+      els.rowCopyBtns.forEach((btn) => {
+        btn.innerHTML = COPY_SVG;
+      });
+
+      // =========================================================================
+      // 1. DETERMINISTIC SOUTH ASIAN / BANGLADESHI LAKH-CRORE FORMATTER (3-2-2-2)
+      //    Pure JS — never relies on browser en-IN locale support:
+      //    1000 -> 1,000 | 100000 -> 1,00,000 | 10000000 -> 1,00,00,000
+      // =========================================================================
+      function groupLakhCroreDigits(intStr) {
+        const digits = String(intStr).replace(/[^0-9]/g, '');
+        if (!digits) return '';
+        if (digits.length <= 3) return digits;
+
+        const lastThree = digits.slice(-3);
+        let rest = digits.slice(0, -3);
+        const pairs = [];
+        while (rest.length > 2) {
+          pairs.push(rest.slice(-2));
+          rest = rest.slice(0, -2);
+        }
+        if (rest.length > 0) {
+          pairs.push(rest);
+        }
+        pairs.reverse();
+        return pairs.join(',') + ',' + lastThree;
+      }
+
+      function formatLakhCroreNumber(value, decimals = state.decimals) {
+        if (!Number.isFinite(value)) return '—';
+
+        const factor = Math.pow(10, decimals);
+        let rounded = Math.round((Math.abs(value) + Number.EPSILON) * factor) / factor;
+        if (Object.is(rounded, -0)) rounded = 0;
+
+        const sign = value < 0 && rounded > 0 ? '-' : '';
+        const fixed = rounded.toFixed(decimals);
+        const parts = fixed.split('.');
+        const groupedInt = groupLakhCroreDigits(parts[0]) || '0';
+
+        return parts.length > 1 ? sign + groupedInt + '.' + parts[1] : sign + groupedInt;
+      }
+
+      function formatBDT(value) {
+        if (!Number.isFinite(value)) return '—';
+        return '\u09F3 ' + formatLakhCroreNumber(value, state.decimals);
+      }
+
+      function formatFactor(num) {
+        if (!Number.isFinite(num)) return '—';
+        return Number(num.toFixed(2)).toString();
+      }
+
+      // =========================================================================
+      // 2. RATE INPUTS (3-4 DIGITS) & LIVE LAKH-CRORE AMOUNT INPUT FORMATTER
+      // =========================================================================
+      function sanitizeRateString(raw) {
+        if (!raw) return '';
+        let cleaned = raw.replace(/[^0-9.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+          cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        if (cleaned.startsWith('.')) {
+          cleaned = '0' + cleaned;
+        }
+        if (cleaned.length > 5) {
+          cleaned = cleaned.slice(0, 5);
+        }
+        return cleaned;
+      }
+
+      function attachRateInputFilter(inputEl) {
+        inputEl.addEventListener('input', () => {
+          const prev = inputEl.value;
+          const sanitized = sanitizeRateString(prev);
+          if (prev !== sanitized) {
+            const pos = inputEl.selectionStart !== null ? inputEl.selectionStart : sanitized.length;
+            const diff = prev.length - sanitized.length;
+            inputEl.value = sanitized;
+            const nextPos = Math.max(0, pos - diff);
+            try {
+              inputEl.setSelectionRange(nextPos, nextPos);
+            } catch (_) {}
+          }
+          calculateAndRender();
+        });
+      }
+
+      /**
+       * Parse & normalize raw typing in Amount box while preserving trailing '.'
+       * and decimal digits, returning { formatted, meaningfulCount }.
+       */
+      function normalizeAndFormatLiveAmount(raw) {
+        if (!raw) return '';
+
+        // Keep only digits and first decimal point
+        let cleaned = '';
+        let seenDot = false;
+        for (let i = 0; i < raw.length; i++) {
+          const ch = raw[i];
+          if (ch >= '0' && ch <= '9') {
+            cleaned += ch;
+          } else if (ch === '.' && !seenDot) {
+            cleaned += '.';
+            seenDot = true;
+          }
+        }
+
+        if (!cleaned) return '';
+
+        if (cleaned.startsWith('.')) {
+          cleaned = '0' + cleaned;
+        }
+
+        const dotIdx = cleaned.indexOf('.');
+        let intPart = dotIdx === -1 ? cleaned : cleaned.slice(0, dotIdx);
+        const decPart = dotIdx === -1 ? null : cleaned.slice(dotIdx + 1);
+
+        // Strip redundant leading zeros (e.g. "007" -> "7", "00" -> "0")
+        if (intPart.length > 1) {
+          intPart = intPart.replace(/^0+/, '') || '0';
+        }
+
+        const groupedInt = intPart ? groupLakhCroreDigits(intPart) : '';
+        return decPart !== null ? groupedInt + '.' + decPart : groupedInt;
+      }
+
+      /**
+       * Count meaningful characters (digits + first '.') before `cursorIdx`
+       * while accounting for leading-zero normalization or leading '.' expansion.
+       */
+      function countMeaningfulCharsBeforeCursor(raw, cursorIdx) {
+        const slice = raw.slice(0, Math.max(0, Math.min(cursorIdx, raw.length)));
+
+        // Extract digits & first dot across full raw string and slice
+        let fullClean = '';
+        let sliceClean = '';
+        let seenDot = false;
+
+        for (let i = 0; i < raw.length; i++) {
+          const ch = raw[i];
+          let accepted = false;
+          if (ch >= '0' && ch <= '9') {
+            accepted = true;
+          } else if (ch === '.' && !seenDot) {
+            accepted = true;
+            seenDot = true;
+          }
+          if (accepted) {
+            fullClean += ch;
+            if (i < slice.length) {
+              sliceClean += ch;
+            }
+          }
+        }
+
+        if (!fullClean) return 0;
+
+        // If user typed leading '.', '0' is prepended automatically
+        if (fullClean.startsWith('.')) {
+          return sliceClean.length > 0 ? sliceClean.length + 1 : 0;
+        }
+
+        // Adjust if leading zeros were stripped from integer portion
+        const dotIdx = fullClean.indexOf('.');
+        const rawInt = dotIdx === -1 ? fullClean : fullClean.slice(0, dotIdx);
+        if (rawInt.length > 1) {
+          const strippedInt = rawInt.replace(/^0+/, '') || '0';
+          const removedZeros = rawInt.length - strippedInt.length;
+          if (removedZeros > 0) {
+            return Math.max(0, sliceClean.length - Math.min(removedZeros, sliceClean.length));
+          }
+        }
+
+        return sliceClean.length;
+      }
+
+      /**
+       * Map count of non-comma characters back to an exact cursor index in formatted string.
+       */
+      function cursorIndexFromMeaningfulCount(formattedStr, targetCount) {
+        if (targetCount <= 0) return 0;
+        let seen = 0;
+        for (let i = 0; i < formattedStr.length; i++) {
+          if (formattedStr[i] !== ',') {
+            seen++;
+            if (seen === targetCount) {
+              return i + 1;
+            }
+          }
+        }
+        return formattedStr.length;
+      }
+
+      function attachLiveAmountFormatter(inputEl) {
+        // Keydown handler: seamlessly hop across commas on Backspace / Delete so editing never sticks
+        inputEl.addEventListener('keydown', (e) => {
+          const start = inputEl.selectionStart;
+          const end = inputEl.selectionEnd;
+          if (start === null || end === null || start !== end) return;
+
+          const val = inputEl.value;
+          if (e.key === 'Backspace' && start > 0 && val[start - 1] === ',') {
+            // Shift selection across the comma to delete the digit immediately before the comma
+            if (start >= 2) {
+              e.preventDefault();
+              inputEl.setSelectionRange(start - 2, start);
+              const before = val.slice(0, start - 2);
+              const after = val.slice(start);
+              const nextRaw = before + after;
+              const meaningfulBefore = countMeaningfulCharsBeforeCursor(nextRaw, before.length);
+              const formatted = normalizeAndFormatLiveAmount(nextRaw);
+              inputEl.value = formatted;
+              const nextPos = cursorIndexFromMeaningfulCount(formatted, meaningfulBefore);
+              try {
+                inputEl.setSelectionRange(nextPos, nextPos);
+              } catch (_) {}
+              calculateAndRender();
+            }
+          } else if (e.key === 'Delete' && start < val.length && val[start] === ',') {
+            // Shift selection across the comma to delete the digit immediately after the comma
+            if (start + 2 <= val.length) {
+              e.preventDefault();
+              const before = val.slice(0, start);
+              const after = val.slice(start + 2);
+              const nextRaw = before + after;
+              const meaningfulBefore = countMeaningfulCharsBeforeCursor(nextRaw, before.length);
+              const formatted = normalizeAndFormatLiveAmount(nextRaw);
+              inputEl.value = formatted;
+              const nextPos = cursorIndexFromMeaningfulCount(formatted, meaningfulBefore);
+              try {
+                inputEl.setSelectionRange(nextPos, nextPos);
+              } catch (_) {}
+              calculateAndRender();
+            }
+          }
+        });
+
+        // Input handler: live Lakh-Crore reformatting on typing, pasting, or cutting
+        inputEl.addEventListener('input', () => {
+          const raw = inputEl.value;
+          const cursor = inputEl.selectionStart !== null ? inputEl.selectionStart : raw.length;
+          const meaningfulCount = countMeaningfulCharsBeforeCursor(raw, cursor);
+          const formatted = normalizeAndFormatLiveAmount(raw);
+
+          if (raw !== formatted) {
+            inputEl.value = formatted;
+            const nextCursor = cursorIndexFromMeaningfulCount(formatted, meaningfulCount);
+            try {
+              inputEl.setSelectionRange(nextCursor, nextCursor);
+            } catch (_) {}
+          }
+          calculateAndRender();
+        });
+      }
+
+      // =========================================================================
+      // Non-Blocking Toast Notification (No alert() / confirm())
+      // =========================================================================
+      function showToast(message, isError = false) {
+        const toast = document.createElement('div');
+        const bgClass = isError
+          ? 'bg-rose-600 text-white'
+          : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border border-slate-700/60 dark:border-slate-200';
+
+        toast.className = `pointer-events-auto px-3.5 py-2 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-1.5 tabular-nums transition-all duration-200 transform translate-y-2 opacity-0 ${bgClass}`;
+        toast.innerHTML = `
+          <svg class="w-3.5 h-3.5 shrink-0 ${isError ? 'text-rose-200' : 'text-emerald-400 dark:text-emerald-600'}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="${isError ? 'M12 9v2m0 4h.01' : 'M5 13l4 4L19 7'}" />
+          </svg>
+          <span>${message}</span>
+        `;
+
+        els.toastContainer.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 220);
+        }, 1900);
+      }
+
+      // =========================================================================
+      // Sleek Mode Toggle & Theme Visual Updates
+      // =========================================================================
+      function updateModeUI() {
+        const isWith = state.mode === 'with';
+
+        els.modeWithBtn.setAttribute('aria-selected', isWith ? 'true' : 'false');
+        els.modeWithoutBtn.setAttribute('aria-selected', !isWith ? 'true' : 'false');
+
+        if (isWith) {
+          // Ambient radial glow -> Soft Emerald / Teal
+          els.ambientGlow.className =
+            'w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] rounded-full blur-3xl opacity-45 dark:opacity-30 bg-gradient-to-tr from-emerald-400/40 via-teal-300/30 to-cyan-400/30 dark:from-emerald-600/35 dark:via-teal-700/25 dark:to-emerald-500/20 transition-all duration-500';
+
+          // Slide active pill left (Emerald)
+          els.modeSliderPill.className =
+            'pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] w-[calc(50%-2px)] rounded-[9px] bg-emerald-600 shadow-sm transition-all duration-200 ease-out translate-x-0';
+
+          els.modeWithBtn.className =
+            'relative z-10 h-[28px] px-2 rounded-[9px] text-[12.5px] font-semibold leading-none whitespace-nowrap text-white transition-colors duration-200 flex items-center justify-center focus:outline-none';
+          els.modeWithoutBtn.className =
+            'relative z-10 h-[28px] px-2 rounded-[9px] text-[12.5px] font-medium leading-none whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors duration-200 flex items-center justify-center focus:outline-none';
+
+          els.topAccentBar.className = 'h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 transition-all duration-300';
+          els.brandIconBox.className = 'w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0 transition-all duration-200';
+
+          // Strict single-line helper text under switching box
+          els.modeDescription.textContent = 'Gross bill inclusive of TDS & VDS \u2014 extracts net payable & deductions';
+          els.unitFormulaText.innerHTML = '1% Unit = Amt &divide; (100 + VDS)';
+
+          els.currencyBadge.className =
+            'pointer-events-none absolute left-2.5 inline-flex items-center justify-center w-5 h-5 rounded-md bg-emerald-100/90 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-300 text-[12px] font-bold select-none transition-colors duration-200';
+          els.amountInput.className =
+            'sleek-input tabular-nums pl-9 pr-3 w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-emerald-500/80 dark:border-emerald-500/70 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500 transition';
+
+          // Prominent top pair: neutral crisp Total Amount + highlighted Emerald Amount to be paid
+          els.rowTotal.className = 'flex items-center justify-between px-3 py-2.5 bg-slate-50/75 dark:bg-slate-800/35 hover:bg-slate-100/75 dark:hover:bg-slate-800/60 transition-colors';
+          els.dotTotal.className = 'w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0 transition-colors';
+          els.titleTotal.className = 'text-[13.5px] font-bold text-slate-900 dark:text-white leading-snug whitespace-nowrap';
+          els.factorTotal.className = 'tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/75 dark:bg-slate-800 text-slate-700 dark:text-slate-300 w-11 text-center';
+          els.valTotal.className = 'tabular-nums text-[14px] sm:text-[15px] font-extrabold text-slate-900 dark:text-white text-right';
+
+          els.rowPayable.className = 'flex items-center justify-between px-3 py-3 bg-emerald-50/90 dark:bg-emerald-950/45 hover:bg-emerald-100/75 dark:hover:bg-emerald-950/70 transition-colors';
+          els.titlePayable.className = 'text-[13.5px] font-extrabold text-emerald-950 dark:text-emerald-200 leading-snug whitespace-nowrap';
+          els.factorPayable.className = 'tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-200/80 dark:bg-emerald-900/90 text-emerald-900 dark:text-emerald-200 w-11 text-center';
+          els.valPayable.className = 'tabular-nums text-[14.5px] sm:text-[15.5px] font-extrabold text-emerald-700 dark:text-emerald-300 text-right';
+        } else {
+          // Ambient radial glow -> Soft Indigo / Violet
+          els.ambientGlow.className =
+            'w-[520px] h-[520px] sm:w-[680px] sm:h-[680px] rounded-full blur-3xl opacity-45 dark:opacity-30 bg-gradient-to-tr from-indigo-400/40 via-violet-300/30 to-purple-400/30 dark:from-indigo-600/35 dark:via-violet-700/25 dark:to-indigo-500/20 transition-all duration-500';
+
+          // Slide active pill right (Indigo)
+          els.modeSliderPill.className =
+            'pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] w-[calc(50%-2px)] rounded-[9px] bg-indigo-600 shadow-sm transition-all duration-200 ease-out translate-x-full';
+
+          els.modeWithoutBtn.className =
+            'relative z-10 h-[28px] px-2 rounded-[9px] text-[12.5px] font-semibold leading-none whitespace-nowrap text-white transition-colors duration-200 flex items-center justify-center focus:outline-none';
+          els.modeWithBtn.className =
+            'relative z-10 h-[28px] px-2 rounded-[9px] text-[12.5px] font-medium leading-none whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors duration-200 flex items-center justify-center focus:outline-none';
+
+          els.topAccentBar.className = 'h-1 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-600 transition-all duration-300';
+          els.brandIconBox.className = 'w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0 transition-all duration-200';
+
+          // Strict single-line helper text under switching box
+          els.modeDescription.textContent = 'Net payable excluding TDS & VDS \u2014 grosses up total invoice & taxes';
+          els.unitFormulaText.innerHTML = '1% Unit = Amt &divide; (100 &minus; TDS)';
+
+          els.currencyBadge.className =
+            'pointer-events-none absolute left-2.5 inline-flex items-center justify-center w-5 h-5 rounded-md bg-indigo-100/90 dark:bg-indigo-950/90 text-indigo-700 dark:text-indigo-300 text-[12px] font-bold select-none transition-colors duration-200';
+          els.amountInput.className =
+            'sleek-input tabular-nums pl-9 pr-3 w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-indigo-500/80 dark:border-indigo-500/70 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 transition';
+
+          // Prominent top pair: highlighted Indigo Total Amount + distinct Emerald Amount to be paid right below
+          els.rowTotal.className = 'flex items-center justify-between px-3 py-3 bg-indigo-50/90 dark:bg-indigo-950/45 hover:bg-indigo-100/75 dark:hover:bg-indigo-950/70 transition-colors';
+          els.dotTotal.className = 'w-2 h-2 rounded-full bg-indigo-500 shrink-0 transition-colors';
+          els.titleTotal.className = 'text-[13.5px] font-extrabold text-indigo-950 dark:text-indigo-200 leading-snug whitespace-nowrap';
+          els.factorTotal.className = 'tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-indigo-200/80 dark:bg-indigo-900/90 text-indigo-900 dark:text-indigo-200 w-11 text-center';
+          els.valTotal.className = 'tabular-nums text-[14.5px] sm:text-[15.5px] font-extrabold text-indigo-700 dark:text-indigo-300 text-right';
+
+          els.rowPayable.className = 'flex items-center justify-between px-3 py-2.5 bg-emerald-50/55 dark:bg-emerald-950/30 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50 transition-colors';
+          els.titlePayable.className = 'text-[13.5px] font-bold text-emerald-900 dark:text-emerald-200 leading-snug whitespace-nowrap';
+          els.factorPayable.className = 'tabular-nums px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-900/75 text-emerald-800 dark:text-emerald-200 w-11 text-center';
+          els.valPayable.className = 'tabular-nums text-[14px] sm:text-[15px] font-extrabold text-emerald-700 dark:text-emerald-400 text-right';
+        }
+      }
+
+      function updatePrecisionUI() {
+        els.precisionBtns.forEach((btn) => {
+          const dec = parseInt(btn.getAttribute('data-decimals'), 10);
+          const active = dec === state.decimals;
+          btn.className = active
+            ? 'precision-btn h-6 px-2 rounded-md text-[11px] font-bold leading-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition whitespace-nowrap'
+            : 'precision-btn h-6 px-2 rounded-md text-[11px] font-medium leading-none text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition whitespace-nowrap';
+        });
+      }
+
+      // =========================================================================
+      // Strict Empty / Reset Helper — Hides ALL Copy Buttons & Composition Bar
+      // =========================================================================
+      function setCopyButtonsHidden(isHidden) {
+        els.copyBtnTotal.hidden = isHidden;
+        els.copyBtnPayable.hidden = isHidden;
+        els.copyBtnTds.hidden = isHidden;
+        els.copyBtnVds.hidden = isHidden;
+        els.copyBtnBase.hidden = isHidden;
+        els.copyResultsBtn.hidden = isHidden;
+
+        // Adjust Amount header right padding slightly when copy icons are visible so header aligns cleanly with numbers
+        els.amountColHeader.className = isHidden
+          ? 'min-w-[112px] sm:min-w-[132px] text-right'
+          : 'min-w-[112px] sm:min-w-[132px] text-right pr-8';
+      }
+
+      function resetOutputsToEmpty(hasAnyRate, tVal, vVal) {
+        state.latestResult = null;
+        state.copyValues = { total: '', payable: '', tds: '', vds: '', base: '' };
+
+        if (hasAnyRate) {
+          els.factorTotal.textContent = formatFactor(100 + vVal);
+          els.factorPayable.textContent = formatFactor(100 - tVal);
+          els.factorTds.textContent = formatFactor(tVal);
+          els.factorVds.textContent = formatFactor(vVal);
+          els.factorBase.textContent = '100';
+        } else {
+          els.factorTotal.textContent = '—';
+          els.factorPayable.textContent = '—';
+          els.factorTds.textContent = '—';
+          els.factorVds.textContent = '—';
+          els.factorBase.textContent = '—';
+        }
+
+        els.valTotal.textContent = '—';
+        els.valPayable.textContent = '—';
+        els.valTds.textContent = '—';
+        els.valVds.textContent = '—';
+        els.valBase.textContent = '—';
+        els.unitValueText.textContent = '—';
+
+        // STRICT RULE: Hide all per-row copy buttons, Copy All button, and composition bar when empty
+        setCopyButtonsHidden(true);
+        els.compositionSection.hidden = true;
+      }
+
+      // =========================================================================
+      // 3. EXACT VERIFIED EXCEL CALCULATION ENGINE
+      // =========================================================================
+      function calculateAndRender() {
+        const rawT = els.tdsInput.value.trim();
+        const rawV = els.vdsInput.value.trim();
+        const rawAClean = els.amountInput.value.replace(/,/g, '').trim();
+
+        const hasTypedT = rawT !== '' && rawT !== '.';
+        const hasTypedV = rawV !== '' && rawV !== '.';
+        const hasTypedA = rawAClean !== '' && rawAClean !== '.';
+
+        const t = hasTypedT ? parseFloat(rawT) : 0;
+        const v = hasTypedV ? parseFloat(rawV) : 0;
+        const A = hasTypedA ? parseFloat(rawAClean) : null;
+
+        // Guard: TDS >= 100 in Without TDS & VDS mode
+        const invalidWithoutTds = state.mode === 'without' && Number.isFinite(t) && t >= 100;
+        if (invalidWithoutTds) {
+          els.validationBanner.classList.remove('hidden');
+          els.validationBanner.classList.add('flex');
+        } else {
+          els.validationBanner.classList.add('hidden');
+          els.validationBanner.classList.remove('flex');
+        }
+
+        // If Amount is empty or validation fails, show '—' and strictly hide all copy icons
+        if (A === null || !Number.isFinite(A) || invalidWithoutTds) {
+          resetOutputsToEmpty(hasTypedT || hasTypedV, t, v);
+          return;
+        }
+
+        const grossFactor = 100 + v;
+        const netFactor = 100 - t;
+
+        let unit = 0;
+        let totalAmount = 0;
+        let payableAmount = 0;
+        let tdsAmount = 0;
+        let vdsAmount = 0;
+        let baseAmount = 0;
+
+        if (state.mode === 'with') {
+          // Mode: With TDS & VDS (Inclusive Gross Amount)
+          unit = A / grossFactor;
+          tdsAmount = t * unit;
+          vdsAmount = v * unit;
+          baseAmount = 100 * unit;
+          payableAmount = netFactor * unit;
+          totalAmount = payableAmount + vdsAmount + tdsAmount;
+        } else {
+          // Mode: Without TDS & VDS (Net Payable / Gross-Up)
+          unit = A / netFactor;
+          totalAmount = grossFactor * unit;
+          tdsAmount = t * unit;
+          vdsAmount = v * unit;
+          baseAmount = 100 * unit;
+          payableAmount = totalAmount - tdsAmount - vdsAmount;
+        }
+
+        state.latestResult = {
+          mode: state.mode,
+          t,
+          v,
+          A,
+          grossFactor,
+          netFactor,
+          unit,
+          totalAmount,
+          payableAmount,
+          tdsAmount,
+          vdsAmount,
+          baseAmount
+        };
+
+        // Store clean Lakh-Crore formatted numeric strings (without ৳ prefix) for per-row copying
+        state.copyValues = {
+          total: formatLakhCroreNumber(totalAmount),
+          payable: formatLakhCroreNumber(payableAmount),
+          tds: formatLakhCroreNumber(tdsAmount),
+          vds: formatLakhCroreNumber(vdsAmount),
+          base: formatLakhCroreNumber(baseAmount)
+        };
+
+        // Update Factor Column
+        els.factorTotal.textContent = formatFactor(grossFactor);
+        els.factorPayable.textContent = formatFactor(netFactor);
+        els.factorTds.textContent = formatFactor(t);
+        els.factorVds.textContent = formatFactor(v);
+        els.factorBase.textContent = '100';
+
+        // Update Lakh-Crore Formatted BDT Output Values (Order: Total -> Payable -> TDS -> VDS -> Base)
+        els.valTotal.textContent = formatBDT(totalAmount);
+        els.valPayable.textContent = formatBDT(payableAmount);
+        els.valTds.textContent = formatBDT(tdsAmount);
+        els.valVds.textContent = formatBDT(vdsAmount);
+        els.valBase.textContent = formatBDT(baseAmount);
+        els.unitValueText.textContent = formatLakhCroreNumber(unit, 4);
+
+        // Reveal per-row copy buttons & Copy All button now that real numbers are displayed
+        setCopyButtonsHidden(false);
+
+        // Update & reveal proportional 6px composition bar
+        if (totalAmount > 0) {
+          const pPct = Math.max(0, (payableAmount / totalAmount) * 100);
+          const tPct = Math.max(0, (tdsAmount / totalAmount) * 100);
+          const vPct = Math.max(0, (vdsAmount / totalAmount) * 100);
+
+          els.barPayable.style.width = pPct.toFixed(2) + '%';
+          els.barTds.style.width = tPct.toFixed(2) + '%';
+          els.barVds.style.width = vPct.toFixed(2) + '%';
+
+          els.pctPayable.textContent = formatFactor(pPct) + '%';
+          els.pctTds.textContent = formatFactor(tPct) + '%';
+          els.pctVds.textContent = formatFactor(vPct) + '%';
+          els.compositionSection.hidden = false;
+        } else {
+          els.compositionSection.hidden = true;
+        }
+      }
+
+      // =========================================================================
+      // 4. CLIPBOARD HELPERS (Per-Row Copy & Full Breakdown Copy)
+      // =========================================================================
+      function copyTextToClipboard(text, onSuccess) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (_) {
+          copied = false;
+        }
+        document.body.removeChild(textarea);
+
+        if (copied) {
+          onSuccess();
+        } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard
+            .writeText(text)
+            .then(onSuccess)
+            .catch(() => showToast('Unable to copy automatically', true));
+        } else {
+          showToast('Unable to copy automatically', true);
+        }
+      }
+
+      function handlePerRowCopy(btnEl) {
+        const key = btnEl.getAttribute('data-copy-key');
+        const label = btnEl.getAttribute('data-copy-label');
+        const valueStr = state.copyValues[key];
+        if (!valueStr) return;
+
+        copyTextToClipboard(valueStr, () => {
+          if (state.rowTimers[key]) {
+            clearTimeout(state.rowTimers[key]);
+          }
+          btnEl.innerHTML = CHECK_SVG;
+          showToast(`Copied ${label}: ${valueStr}`);
+
+          state.rowTimers[key] = setTimeout(() => {
+            btnEl.innerHTML = COPY_SVG;
+          }, 1400);
+        });
+      }
+
+      function handleCopyAllBreakdown() {
+        const r = state.latestResult;
+        if (!r) return;
+
+        const modeTitle = r.mode === 'with' ? 'With TDS & VDS' : 'Without TDS & VDS';
+
+        // Strict top-to-bottom order with Amount to be paid directly under Total Amount
+        const summary = [
+          `TDS & VDS Calculator (${modeTitle})`,
+          `TDS: ${formatFactor(r.t)}% | VDS: ${formatFactor(r.v)}%`,
+          `--------------------------------------`,
+          `Total Amount (${formatFactor(r.grossFactor)}): ${formatBDT(r.totalAmount)}`,
+          `Amount to be paid (${formatFactor(r.netFactor)}): ${formatBDT(r.payableAmount)}`,
+          `TDS (${formatFactor(r.t)}): ${formatBDT(r.tdsAmount)}`,
+          `VDS (${formatFactor(r.v)}): ${formatBDT(r.vdsAmount)}`,
+          `Base Amount (100): ${formatBDT(r.baseAmount)}`
+        ].join('\n');
+
+        copyTextToClipboard(summary, () => {
+          if (state.copyAllTimer) clearTimeout(state.copyAllTimer);
+          els.copyBtnLabel.textContent = 'Copied';
+          showToast('Copied full breakdown to clipboard');
+          state.copyAllTimer = setTimeout(() => {
+            els.copyBtnLabel.textContent = 'Copy All';
+          }, 1600);
+        });
+      }
+
+      function clearAllInputs() {
+        els.tdsInput.value = '';
+        els.vdsInput.value = '';
+        els.amountInput.value = '';
+        calculateAndRender();
+        els.tdsInput.focus();
+      }
+
+      // =========================================================================
+      // Event Listeners & Initialization
+      // =========================================================================
+      attachRateInputFilter(els.tdsInput);
+      attachRateInputFilter(els.vdsInput);
+      attachLiveAmountFormatter(els.amountInput);
+
+      els.modeWithBtn.addEventListener('click', () => {
+        if (state.mode !== 'with') {
+          state.mode = 'with';
+          updateModeUI();
+          calculateAndRender();
+        }
+      });
+
+      els.modeWithoutBtn.addEventListener('click', () => {
+        if (state.mode !== 'without') {
+          state.mode = 'without';
+          updateModeUI();
+          calculateAndRender();
+        }
+      });
+
+      els.precisionBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.decimals = parseInt(btn.getAttribute('data-decimals'), 10);
+          updatePrecisionUI();
+          calculateAndRender();
+        });
+      });
+
+      els.rowCopyBtns.forEach((btn) => {
+        btn.addEventListener('click', () => handlePerRowCopy(btn));
+      });
+
+      els.copyResultsBtn.addEventListener('click', handleCopyAllBreakdown);
+      els.clearAllBtn.addEventListener('click', clearAllInputs);
+
+      // Escape key clears all inputs and hides all copy buttons
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          clearAllInputs();
+        }
+      });
+
+      // Theme Persistence
+      function initTheme() {
+        let savedTheme = null;
+        try {
+          savedTheme = localStorage.getItem('tds_vds_theme');
+        } catch (_) {}
+
+        if (
+          savedTheme === 'dark' ||
+          (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      }
+
+      els.themeToggleBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem('tds_vds_theme', isDark ? 'dark' : 'light');
+        } catch (_) {}
+      });
+
+      // Boot
+      initTheme();
+      updateModeUI();
+      updatePrecisionUI();
+      calculateAndRender();
+    })();
+  </script>
+</body>
+</html>
